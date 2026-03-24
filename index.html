@@ -1,0 +1,462 @@
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
+    <title>US Tariff Changes Timeline 2025-2026</title>  
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>  
+    <style>  
+        * {  
+            margin: 0;  
+            padding: 0;  
+            box-sizing: border-box;  
+        }
+
+        body {  
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;  
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);  
+            padding: 20px;  
+            min-height: 100vh;  
+        }
+
+        .container {  
+            max-width: 1400px;  
+            margin: 0 auto;  
+            background: white;  
+            border-radius: 12px;  
+            padding: 30px;  
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);  
+        }
+
+        h1 {  
+            text-align: center;  
+            color: #333;  
+            margin-bottom: 25px;  
+            font-size: 28px;  
+            font-weight: 600;  
+        }
+
+        .chart-controls {  
+            display: flex;  
+            justify-content: center;  
+            gap: 15px;  
+            margin-bottom: 30px;  
+            flex-wrap: wrap;  
+        }
+
+        .btn {  
+            padding: 12px 24px;  
+            background: #f0f0f0;  
+            border: 2px solid #ddd;  
+            border-radius: 8px;  
+            cursor: pointer;  
+            font-size: 14px;  
+            font-weight: 600;  
+            color: #555;  
+            transition: all 0.3s ease;  
+        }
+
+        .btn:hover {  
+            background: #e0e0e0;  
+            transform: translateY(-2px);  
+        }
+
+        .btn.active {  
+            background: #667eea;  
+            color: white;  
+            border-color: #667eea;  
+        }
+
+        .chart-container {  
+            position: relative;  
+            height: 600px;  
+            margin-bottom: 20px;  
+        }
+
+        .legend-info {  
+            background: #f8f9fa;  
+            padding: 15px;  
+            border-radius: 8px;  
+            border-left: 4px solid #667eea;  
+        }
+
+        .legend-info p {  
+            color: #555;  
+            font-size: 14px;  
+            line-height: 1.6;  
+        }
+
+        @media (max-width: 768px) {  
+            .container {  
+                padding: 15px;  
+            }  
+              
+            h1 {  
+                font-size: 22px;  
+            }  
+              
+            .chart-container {  
+                height: 400px;  
+            }  
+        }  
+    </style>  
+</head>  
+<body>  
+    <div class="container">  
+        <h1>US Tariff Changes Timeline (2025-2026)</h1>  
+        <div class="chart-controls">  
+            <button class="btn active" onclick="showAllTariffs()">All Tariffs</button>  
+            <button class="btn" onclick="showCountryTariffs()">Country-Specific</button>  
+            <button class="btn" onclick="showSectoralTariffs()">Section 232 (Sectoral)</button>  
+        </div>  
+        <div class="chart-container">  
+            <canvas id="tariffChart"></canvas>  
+        </div>  
+        <div class="legend-info">  
+            <p><strong>Note:</strong> All IEEPA tariffs terminated on Feb 24, 2026. Section 122 is a temporary 150-day global tariff.</p>  
+        </div>  
+    </div>
+
+    <script>  
+        const dates = ['2/1/25', '2/4/25', '3/4/25', '3/7/25', '3/12/25', '4/3/25', '4/5/25', '4/9/25', '4/10/25', '5/3/25', '5/12/25', '6/4/25', '6/23/25', '8/1/25', '8/6/25', '8/7/25', '8/27/25', '10/14/25', '11/1/25', '11/10/25', '1/15/26', '2/24/26', '1/1/27'];
+
+        const tariffData = {  
+            chinaTotal: [0, 10, 20, 20, 20, 20, 20, 104, 145, 145, 30, 30, 30, 30, 30, 30, 30, 30, 30, 20, 20, 0, 0],  
+            chinaFentanyl: [0, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 10, 10, 0, 0],  
+            chinaReciprocal: [0, 0, 0, 0, 0, 0, 0, 84, 125, 125, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0],  
+            canada: [25, 0, 25, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 35, 35, 35, 35, 35, 35, 35, 35, 0, 0],  
+            mexico: [25, 0, 25, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0],  
+            brazil: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 40, 40, 40, 40, 40, 40, 0, 0],  
+            india: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 25, 25, 25, 0, 0],  
+            steelAluminum: [0, 0, 0, 0, 25, 25, 25, 25, 25, 25, 25, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],  
+            auto: [0, 0, 0, 0, 0, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],  
+            copper: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],  
+            lumber: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10],  
+            heavyDutyVehicles: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 25, 25, 25],  
+            semiconductors: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 25, 25],  
+            section122: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0],  
+            reciprocalBaseline: [0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 0]  
+        };
+
+        let myChart;
+
+        function initChart() {  
+            const ctx = document.getElementById('tariffChart').getContext('2d');  
+            myChart = new Chart(ctx, {  
+                type: 'line',  
+                data: {  
+                    labels: dates,  
+                    datasets: [{  
+                        label: 'China Total',  
+                        data: tariffData.chinaTotal,  
+                        borderColor: '#e74c3c',  
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',  
+                        borderWidth: 3,  
+                        stepped: true,  
+                        fill: true  
+                    }, {  
+                        label: 'Canada',  
+                        data: tariffData.canada,  
+                        borderColor: '#3498db',  
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',  
+                        borderWidth: 2,  
+                        stepped: true,  
+                        fill: true  
+                    }, {  
+                        label: 'Mexico',  
+                        data: tariffData.mexico,  
+                        borderColor: '#2ecc71',  
+                        backgroundColor: 'rgba(46, 204, 113, 0.1)',  
+                        borderWidth: 2,  
+                        stepped: true,  
+                        fill: true  
+                    }, {  
+                        label: 'Steel',  
+                        data: tariffData.steelAluminum,  
+                        borderColor: '#95a5a6',  
+                        backgroundColor: 'rgba(149, 165, 166, 0.1)',  
+                        borderWidth: 2,  
+                        stepped: true,  
+                        fill: true  
+                    }, {  
+                        label: 'Section 122',  
+                        data: tariffData.section122,  
+                        borderColor: '#f39c12',  
+                        backgroundColor: 'rgba(243, 156, 18, 0.1)',  
+                        borderWidth: 2,  
+                        stepped: true,  
+                        fill: true  
+                    }]  
+                },  
+                options: {  
+                    responsive: true,  
+                    maintainAspectRatio: false,  
+                    interaction: {  
+                        mode: 'index',  
+                        intersect: false  
+                    },  
+                    plugins: {  
+                        legend: {  
+                            position: 'top',  
+                            labels: {  
+                                usePointStyle: true,  
+                                padding: 15,  
+                                font: {  
+                                    size: 12  
+                                }  
+                            }  
+                        },  
+                        title: {  
+                            display: true,  
+                            text: 'Major Tariff Rates Over Time',  
+                            font: {  
+                                size: 16,  
+                                weight: 'bold'  
+                            },  
+                            padding: 20  
+                        },  
+                        tooltip: {  
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',  
+                            padding: 12,  
+                            titleFont: {  
+                                size: 14  
+                            },  
+                            bodyFont: {  
+                                size: 13  
+                            },  
+                            callbacks: {  
+                                label: function(context) {  
+                                    return context.dataset.label + ': ' + context.parsed.y + '%';  
+                                }  
+                            }  
+                        }  
+                    },  
+                    scales: {  
+                        y: {  
+                            beginAtZero: true,  
+                            title: {  
+                                display: true,  
+                                text: 'Tariff Rate (%)',  
+                                font: {  
+                                    size: 14,  
+                                    weight: 'bold'  
+                                }  
+                            },  
+                            ticks: {  
+                                callback: function(value) {  
+                                    return value + '%';  
+                                }  
+                            }  
+                        },  
+                        x: {  
+                            title: {  
+                                display: true,  
+                                text: 'Date',  
+                                font: {  
+                                    size: 14,  
+                                    weight: 'bold'  
+                                }  
+                            },  
+                            ticks: {  
+                                maxRotation: 45,  
+                                minRotation: 45  
+                            }  
+                        }  
+                    }  
+                }  
+            });  
+        }
+
+        function showAllTariffs() {  
+            updateActiveButton(0);  
+            myChart.data.datasets = [{  
+                label: 'China Total',  
+                data: tariffData.chinaTotal,  
+                borderColor: '#e74c3c',  
+                backgroundColor: 'rgba(231, 76, 60, 0.1)',  
+                borderWidth: 3,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Canada',  
+                data: tariffData.canada,  
+                borderColor: '#3498db',  
+                backgroundColor: 'rgba(52, 152, 219, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Mexico',  
+                data: tariffData.mexico,  
+                borderColor: '#2ecc71',  
+                backgroundColor: 'rgba(46, 204, 113, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Steel',  
+                data: tariffData.steelAluminum,  
+                borderColor: '#95a5a6',  
+                backgroundColor: 'rgba(149, 165, 166, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Section 122',  
+                data: tariffData.section122,  
+                borderColor: '#f39c12',  
+                backgroundColor: 'rgba(243, 156, 18, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }];  
+            myChart.options.plugins.title.text = 'Major Tariff Rates Over Time';  
+            myChart.update();  
+        }
+
+        function showCountryTariffs() {  
+            updateActiveButton(1);  
+            myChart.data.datasets = [{  
+                label: 'China - Total',  
+                data: tariffData.chinaTotal,  
+                borderColor: '#e74c3c',  
+                backgroundColor: 'rgba(231, 76, 60, 0.1)',  
+                borderWidth: 3,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'China - Fentanyl',  
+                data: tariffData.chinaFentanyl,  
+                borderColor: '#c0392b',  
+                backgroundColor: 'rgba(192, 57, 43, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: false,  
+                borderDash: [5, 5]  
+            }, {  
+                label: 'China - Reciprocal',  
+                data: tariffData.chinaReciprocal,  
+                borderColor: '#e67e22',  
+                backgroundColor: 'rgba(230, 126, 34, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: false,  
+                borderDash: [5, 5]  
+            }, {  
+                label: 'Canada',  
+                data: tariffData.canada,  
+                borderColor: '#3498db',  
+                backgroundColor: 'rgba(52, 152, 219, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Mexico',  
+                data: tariffData.mexico,  
+                borderColor: '#2ecc71',  
+                backgroundColor: 'rgba(46, 204, 113, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Brazil',  
+                data: tariffData.brazil,  
+                borderColor: '#f39c12',  
+                backgroundColor: 'rgba(243, 156, 18, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'India',  
+                data: tariffData.india,  
+                borderColor: '#9b59b6',  
+                backgroundColor: 'rgba(155, 89, 182, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Reciprocal Baseline',  
+                data: tariffData.reciprocalBaseline,  
+                borderColor: '#34495e',  
+                backgroundColor: 'rgba(52, 73, 94, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: false,  
+                borderDash: [3, 3]  
+            }];  
+            myChart.options.plugins.title.text = 'Country-Specific Tariff Rates';  
+            myChart.update();  
+        }
+
+        function showSectoralTariffs() {  
+            updateActiveButton(2);  
+            myChart.data.datasets = [{  
+                label: 'Steel and Aluminum',  
+                data: tariffData.steelAluminum,  
+                borderColor: '#95a5a6',  
+                backgroundColor: 'rgba(149, 165, 166, 0.1)',  
+                borderWidth: 3,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Auto and Auto Parts',  
+                data: tariffData.auto,  
+                borderColor: '#3498db',  
+                backgroundColor: 'rgba(52, 152, 219, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Copper',  
+                data: tariffData.copper,  
+                borderColor: '#e67e22',  
+                backgroundColor: 'rgba(230, 126, 34, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Timber and Lumber',  
+                data: tariffData.lumber,  
+                borderColor: '#27ae60',  
+                backgroundColor: 'rgba(39, 174, 96, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Heavy-Duty Vehicles',  
+                data: tariffData.heavyDutyVehicles,  
+                borderColor: '#2c3e50',  
+                backgroundColor: 'rgba(44, 62, 80, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }, {  
+                label: 'Semiconductors',  
+                data: tariffData.semiconductors,  
+                borderColor: '#8e44ad',  
+                backgroundColor: 'rgba(142, 68, 173, 0.1)',  
+                borderWidth: 2,  
+                stepped: true,  
+                fill: true  
+            }];  
+            myChart.options.plugins.title.text = 'Section 232 Sectoral Tariff Rates';  
+            myChart.update();  
+        }
+
+        function updateActiveButton(index) {  
+            const buttons = document.querySelectorAll('.btn');  
+            buttons.forEach(function(btn, i) {  
+                if (i === index) {  
+                    btn.classList.add('active');  
+                } else {  
+                    btn.classList.remove('active');  
+                }  
+            });  
+        }
+
+        window.onload = function() {  
+            initChart();  
+        };  
+    </script>  
+</body>  
+</html>  
